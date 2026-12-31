@@ -28,13 +28,13 @@ jobs:
           sudo apt-get install -y fonts-dejavu-core
           pip install pillow numpy
 
-      - name: Gerar imagem
+      - name: Gerar animação
         run: python mosaico_eu_te_amo.py
 
-      - name: Salvar PNG no repositório
+      - name: Salvar GIF no repositório
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add polnareff_eu_te_amo.png
-          git diff --staged --quiet || git commit -m "Atualiza mosaico eu te amo [skip ci]"
+          git add polnareff_eu_te_amo.gif
+          git diff --staged --quiet || git commit -m "Atualiza animação eu te amo [skip ci]"
           git push
