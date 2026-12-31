@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eu te amo — Mosaico</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=12.0, user-scalable=yes" />
+  <title>Eu te amo — Micro Mosaico</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -16,33 +16,26 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      gap: 14px;
-      overflow-x: hidden;
+      gap: 12px;
     }
-    .stage {
-      position: relative;
+    .frame {
       width: min(92vw, 640px);
       border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.08);
       background: #090706;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
     }
     canvas {
       display: block;
       width: 100%;
       height: auto;
-      transform: scale(1.04);
       opacity: 0;
-      transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+      transition: opacity 0.9s ease;
     }
-    canvas.ready {
-      transform: scale(1);
-      opacity: 1;
-    }
+    canvas.ready { opacity: 1; }
     .controls {
       display: flex;
-      flex-wrap: wrap;
       gap: 8px;
       justify-content: center;
     }
@@ -56,53 +49,47 @@
       cursor: pointer;
     }
     button:hover { background: rgba(255, 255, 255, 0.16); }
-    .status { font-size: 12px; opacity: 0.7; }
+    .hint { font-size: 12px; opacity: 0.7; text-align: center; }
   </style>
 </head>
 <body>
-  <div class="stage">
+  <div class="frame">
     <canvas id="mosaic"></canvas>
   </div>
 
   <div class="controls">
     <button id="replayBtn" type="button">Repetir animação</button>
-    <button id="ghostBtn" type="button">Alternar guia do rosto</button>
   </div>
-  <div class="status" id="status">Carregando imagem...</div>
+  <div class="hint">Faça pinça com os dedos na tela para ampliar e ler "eu te amo"</div>
 
   <script>
     const IMAGE_SRC = "./IMG_3847.jpeg";
     const PHRASE = "eu te amo ";
-    const ROWS = 66;
+    const ROWS = 185;
+    const RENDER_WIDTH = 2600;
 
     const canvas = document.getElementById("mosaic");
     const ctx = canvas.getContext("2d");
-    const statusEl = document.getElementById("status");
     const replayBtn = document.getElementById("replayBtn");
-    const ghostBtn = document.getElementById("ghostBtn");
 
     let cells = [];
-    let cols = 0;
     let cellW = 10;
     let cellH = 10;
-    let fontSize = 10;
-    let imgEl = null;
-    let ghostAlpha = 0.14;
+    let fontSize = 6;
     let animId = null;
     let startTime = 0;
 
     function buildGrid(img) {
-      const targetW = 900;
       const ratio = img.naturalHeight / img.naturalWidth;
-      canvas.width = targetW;
-      canvas.height = Math.round(targetW * ratio);
+      canvas.width = RENDER_WIDTH;
+      canvas.height = Math.round(RENDER_WIDTH * ratio);
 
-      cellH = Math.max(8, Math.floor(canvas.height / ROWS));
-      fontSize = Math.max(7, Math.floor(cellH * 0.92));
+      cellH = Math.max(4, canvas.height / ROWS);
+      fontSize = Math.max(3, cellH * 0.96);
 
-      ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
-      cellW = Math.max(24, Math.ceil(ctx.measureText(PHRASE).width));
-      cols = Math.ceil(canvas.width / cellW);
+      ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      cellW = Math.max(12, ctx.measureText(PHRASE).width);
+      const cols = Math.ceil(canvas.width / cellW);
 
       const sampleCanvas = document.createElement("canvas");
       sampleCanvas.width = cols;
@@ -119,13 +106,12 @@
           const green = data[i + 1];
           const blue = data[i + 2];
           const luma = 0.299 * red + 0.587 * green + 0.114 * blue;
-          if (luma < 14) continue;
+          if (luma < 10) continue;
 
-          // Delay diagonal/centro para formar o rosto aos poucos
           const nx = (c / Math.max(1, cols - 1)) - 0.5;
           const ny = (r / Math.max(1, ROWS - 1)) - 0.45;
           const dist = Math.sqrt(nx * nx + ny * ny);
-          const delay = Math.min(0.65, dist * 0.65 + (r / ROWS) * 0.25 + Math.random() * 0.12);
+          const delay = Math.min(0.65, dist * 0.55 + (r / ROWS) * 0.25);
 
           cells.push({
             r,
@@ -144,45 +130,38 @@
     function render(now) {
       if (!startTime) startTime = now;
       const elapsed = (now - startTime) / 1000;
-      const revealDuration = 2.4;
-      const progress = Math.min(1, elapsed / revealDuration);
+      const progress = Math.min(1, elapsed / 2.2);
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#090706";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (imgEl && ghostAlpha > 0) {
-        ctx.save();
-        ctx.globalAlpha = ghostAlpha * Math.min(1, progress * 1.4);
-        ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
-        ctx.restore();
-      }
-
-      ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      ctx.font = `600 ${fontSize}px system-ui, -apple-system, sans-serif`;
       ctx.textBaseline = "top";
 
-      const wavePhase = elapsed * 2.2;
+      const wavePhase = elapsed * 1.8;
+      const phraseText = PHRASE.trim();
 
       for (let i = 0; i < cells.length; i++) {
         const cell = cells[i];
         const localT = (progress - cell.delay) / 0.35;
         if (localT <= 0) continue;
+
         const alpha = Math.min(1, localT);
+        const pulse = 0.9 + 0.1 * Math.sin(wavePhase + cell.r * 0.18 - cell.c * 0.12);
 
-        const pulse = 0.86 + 0.18 * Math.sin(wavePhase + cell.r * 0.22 - cell.c * 0.14);
-        const shiftX = Math.sin(wavePhase * 0.7 + cell.r * 0.35) * 2.2 * (1 - progress * 0.5);
-
-        const rCol = Math.min(255, Math.round(cell.red * pulse * 1.2));
-        const gCol = Math.min(255, Math.round(cell.green * pulse * 1.2));
-        const bCol = Math.min(255, Math.round(cell.blue * pulse * 1.2));
+        const rCol = Math.min(255, Math.round(cell.red * pulse * 1.15));
+        const gCol = Math.min(255, Math.round(cell.green * pulse * 1.15));
+        const bCol = Math.min(255, Math.round(cell.blue * pulse * 1.15));
 
         ctx.globalAlpha = alpha;
         ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
-        ctx.fillText(PHRASE.trim(), cell.x + shiftX, cell.y);
+        ctx.fillText(phraseText, cell.x, cell.y);
       }
 
       ctx.globalAlpha = 1;
-      animId = requestAnimationFrame(render);
+      if (progress < 1) {
+        animId = requestAnimationFrame(render);
+      }
     }
 
     function startAnimation() {
@@ -194,18 +173,11 @@
     }
 
     replayBtn.addEventListener("click", startAnimation);
-    ghostBtn.addEventListener("click", () => {
-      ghostAlpha = ghostAlpha > 0 ? 0 : 0.14;
-    });
 
-    imgEl = new Image();
+    const imgEl = new Image();
     imgEl.onload = () => {
       buildGrid(imgEl);
-      statusEl.textContent = "Mosaico animado pronto";
       startAnimation();
-    };
-    imgEl.onerror = () => {
-      statusEl.textContent = "Não foi possível carregar IMG_3847.jpeg";
     };
     imgEl.src = IMAGE_SRC;
   </script>
